@@ -494,14 +494,14 @@ public final class IceUdpMuxListener implements AutoCloseable {
             Util.bindAddress(config.bindAddress),
             config.certificateType.state, config.iceTransportPolicy.state, config.enableIceTcp,
             config.enableIceUdpMux, config.disableAutoNegotiation, config.forceMediaTransport,
-            config.portRangeBegin, config.portRangeEnd, config.mtu, config.maxMessageSize,
+            config.portRangeBegin, config.portRangeEnd, config.mtu, config.maxMessageSize, config.dataChannelDscp,
             certificate, key, keyPassword, remoteDescription, localUfrag, localPassword);
     }
     private static native int[] prepareConfiguredNative(int handle, long requestId,
         String @Nullable [] iceServers, @Nullable String proxyServer, @Nullable String bindAddress,
         int certificateType, int iceTransportPolicy, boolean enableIceTcp, boolean enableIceUdpMux,
         boolean disableAutoNegotiation, boolean forceMediaTransport, int portRangeBegin, int portRangeEnd,
-        int mtu, int maxMessageSize, @Nullable String certificate, @Nullable String key, @Nullable String keyPassword,
+        int mtu, int maxMessageSize, int dataChannelDscp, @Nullable String certificate, @Nullable String key, @Nullable String keyPassword,
         String remoteDescription, String localUfrag, String localPassword);
     private static native int acceptNative(int handle, long requestId, int peer);
     private static native int attachNative(int handle, long requestId, int peer);

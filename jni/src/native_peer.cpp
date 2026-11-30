@@ -68,7 +68,7 @@ static jint create_peer(JNIEnv* env, jclass clazz,
                         const jboolean disableAutoNegotiation,
                         const jboolean forceMediaTransport,
                         const jint portRangeBegin, const jint portRangeEnd,
-                        const jint mtu, const jint maxMessageSize,
+                        const jint mtu, const jint maxMessageSize, const jint dataChannelDscp,
                         jstring certificateFile, jstring keyFile, jstring keyPassword,
                         incoming_peer* incoming) {
     // Field by field so that added configuration fields keep compiling.
@@ -84,6 +84,8 @@ static jint create_peer(JNIEnv* env, jclass clazz,
     config.portRangeEnd = portRangeEnd;
     config.mtu = mtu;
     config.maxMessageSize = maxMessageSize;
+    config.manualDataChannelDscp = dataChannelDscp >= 0;
+    config.dataChannelDscp = dataChannelDscp;
 
     jstring* serverStrings = nullptr;
 
@@ -181,10 +183,10 @@ Java_tel_schich_libdatachannel_LibDataChannelNative_rtcCreatePeerConnection(JNIE
                                                                             const jboolean disableAutoNegotiation,
                                                                             const jboolean forceMediaTransport,
                                                                             const jint portRangeBegin, const jint portRangeEnd,
-                                                                            const jint mtu, const jint maxMessageSize) {
+                                                                            const jint mtu, const jint maxMessageSize, const jint dataChannelDscp) {
     return create_peer(env, clazz, iceServers, proxyServer, bindAddress, certificateType, iceTransportPolicy,
                        enableIceTcp, enableIceUdpMux, iceUdpMuxDirect, disableAutoNegotiation, forceMediaTransport, portRangeBegin,
-                       portRangeEnd, mtu, maxMessageSize, nullptr, nullptr, nullptr, nullptr);
+                       portRangeEnd, mtu, maxMessageSize, dataChannelDscp, nullptr, nullptr, nullptr, nullptr);
 }
 
 JNIEXPORT jint JNICALL
@@ -198,12 +200,12 @@ Java_tel_schich_libdatachannel_LibDataChannelNative_rtcCreatePeerConnectionWithI
                                                                             const jboolean disableAutoNegotiation,
                                                                             const jboolean forceMediaTransport,
                                                                             const jint portRangeBegin, const jint portRangeEnd,
-                                                                            const jint mtu, const jint maxMessageSize,
+                                                                            const jint mtu, const jint maxMessageSize, const jint dataChannelDscp,
                                                                             jstring certificateFile, jstring keyFile,
                                                                             jstring keyPassword) {
     return create_peer(env, clazz, iceServers, proxyServer, bindAddress, certificateType, iceTransportPolicy,
                        enableIceTcp, enableIceUdpMux, iceUdpMuxDirect, disableAutoNegotiation, forceMediaTransport, portRangeBegin,
-                       portRangeEnd, mtu, maxMessageSize, certificateFile, keyFile, keyPassword, nullptr);
+                       portRangeEnd, mtu, maxMessageSize, dataChannelDscp, certificateFile, keyFile, keyPassword, nullptr);
 }
 
 JNIEXPORT jint JNICALL
@@ -472,7 +474,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_tel_schich_libdatachannel_IceUdpMuxL
         jobjectArray iceServers, jstring proxyServer, jstring bindAddress, const jint certificateType,
         const jint iceTransportPolicy, const jboolean enableIceTcp, const jboolean enableIceUdpMux,
         const jboolean disableAutoNegotiation, const jboolean forceMediaTransport,
-        const jint portRangeBegin, const jint portRangeEnd, const jint mtu, const jint maxMessageSize,
+        const jint portRangeBegin, const jint portRangeEnd, const jint mtu, const jint maxMessageSize, const jint dataChannelDscp,
         jstring certificateFile, jstring keyFile, jstring keyPassword,
         jstring remoteDescription, jstring localUfrag, jstring localPassword) {
     // Allocate the result before creating anything: ownership must never be lost on allocation failure.
@@ -492,7 +494,7 @@ extern "C" JNIEXPORT jintArray JNICALL Java_tel_schich_libdatachannel_IceUdpMuxL
         // Prepared peers are admitted through the listener, never direct.
         status = create_peer(env, clazz, iceServers, proxyServer, bindAddress, certificateType, iceTransportPolicy,
                              enableIceTcp, enableIceUdpMux, JNI_FALSE, disableAutoNegotiation, forceMediaTransport, portRangeBegin,
-                             portRangeEnd, mtu, maxMessageSize, certificateFile, keyFile, keyPassword, &incoming);
+                             portRangeEnd, mtu, maxMessageSize, dataChannelDscp, certificateFile, keyFile, keyPassword, &incoming);
     }
     if (incoming.remote_sdp != nullptr) {
         env->ReleaseStringUTFChars(remoteDescription, incoming.remote_sdp);

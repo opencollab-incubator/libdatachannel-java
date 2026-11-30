@@ -194,6 +194,7 @@ public class PeerConnection implements Closeable {
                 config.portRangeEnd,
                 config.mtu,
                 config.maxMessageSize,
+                config.dataChannelDscp,
                 certificate == null ? null : certificate.toString(),
                 key == null ? null : key.toString(), keyPassword);
 

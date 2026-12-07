@@ -63,6 +63,12 @@ class PeerConnectionListener {
     }
 
     @JNIAccess
+    void onSelectedCandidatePairChange(String local, String remote) {
+        final CandidatePair pair = CandidatePair.parse(local, remote);
+        peer.onSelectedCandidatePairChange.invoke(h -> h.handleChange(peer, pair));
+    }
+
+    @JNIAccess
     void onSignalingStateChange(int signalingState) {
         final SignalingState mappedState = SignalingState.of(signalingState);
         if (mappedState == null) {

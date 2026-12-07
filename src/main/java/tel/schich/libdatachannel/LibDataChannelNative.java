@@ -34,6 +34,7 @@ class LibDataChannelNative {
     static native int rtcSetStateChangeCallback(int peerHandle, boolean set);
     static native int rtcSetIceStateChangeCallback(int peerHandle, boolean set);
     static native int rtcSetGatheringStateChangeCallback(int peerHandle, boolean set);
+    static native int rtcSetSelectedCandidatePairChangeCallback(int peerHandle, boolean set);
     static native int rtcSetSignalingStateChangeCallback(int peerHandle, boolean set);
     static native int rtcSetDataChannelCallback(int peerHandle, boolean set);
     static native int rtcSetTrackCallback(int peerHandle, boolean set);

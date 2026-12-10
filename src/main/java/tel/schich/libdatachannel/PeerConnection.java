@@ -31,6 +31,7 @@ import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetLocalCandidat
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetLocalDescription;
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetLocalDescriptionCallback;
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetRemoteDescription;
+import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetSelectedCandidatePairChangeCallback;
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetSignalingStateChangeCallback;
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetStateChangeCallback;
 import static tel.schich.libdatachannel.LibDataChannelNative.rtcSetTrackCallback;
@@ -76,6 +77,7 @@ public class PeerConnection implements Closeable {
     public final EventListenerContainer<PeerConnectionCallback.StateChange> onStateChange;
     public final EventListenerContainer<PeerConnectionCallback.IceStateChange> onIceStateChange;
     public final EventListenerContainer<PeerConnectionCallback.GatheringStateChange> onGatheringStateChange;
+    public final EventListenerContainer<PeerConnectionCallback.SelectedCandidatePairChange> onSelectedCandidatePairChange;
     public final EventListenerContainer<PeerConnectionCallback.SignalingStateChange> onSignalingStateChange;
     public final EventListenerContainer<PeerConnectionCallback.DataChannel> onDataChannel;
     public final EventListenerContainer<PeerConnectionCallback.Track> onTrack;
@@ -92,6 +94,7 @@ public class PeerConnection implements Closeable {
         this.onStateChange = new EventListenerContainer<>("StateChange", set -> rtcSetStateChangeCallback(peerHandle, set), callbacks);
         this.onIceStateChange = new EventListenerContainer<>("IceStateChange", set -> rtcSetIceStateChangeCallback(peerHandle, set), callbacks);
         this.onGatheringStateChange = new EventListenerContainer<>("GatheringStateChange", set -> rtcSetGatheringStateChangeCallback(peerHandle, set), callbacks);
+        this.onSelectedCandidatePairChange = new EventListenerContainer<>("SelectedCandidatePairChange", set -> rtcSetSelectedCandidatePairChangeCallback(peerHandle, set), callbacks);
         this.onSignalingStateChange = new EventListenerContainer<>("SignalingStateChange", set -> rtcSetSignalingStateChangeCallback(peerHandle, set), callbacks);
         this.onDataChannel = new EventListenerContainer<>("DataChannel", set -> rtcSetDataChannelCallback(peerHandle, set), callbacks);
         this.onTrack = new EventListenerContainer<>("Track", set -> rtcSetTrackCallback(peerHandle, set), callbacks);
@@ -256,6 +259,7 @@ public class PeerConnection implements Closeable {
         onStateChange.close();
         onIceStateChange.close();
         onGatheringStateChange.close();
+        onSelectedCandidatePairChange.close();
         onSignalingStateChange.close();
         boolean deferDeletion;
         synchronized (preparationLock) {
@@ -456,7 +460,7 @@ public class PeerConnection implements Closeable {
 
     /**
      * Retrieves the currently selected candidate pair. The call may fail if the state is not RTC_CONNECTED, and the selected candidate pair might
-     * change after connection.
+     * change after connection, which {@link #onSelectedCandidatePairChange} reports.
      *
      * @return the selected candidate pair
      */

@@ -33,6 +33,11 @@ void RTC_API handle_gathering_state_change(int pc, const rtcGatheringState state
 }
 SET_CALLBACK_INTERFACE_IMPL(rtcSetGatheringStateChangeCallback, handle_gathering_state_change)
 
+void RTC_API handle_selected_candidate_pair_change(int pc, const char* local, const char* remote, void* ptr) {
+    DISPATCH_JNI(call_tel_schich_libdatachannel_PeerConnectionListener_onSelectedCandidatePairChange_cstr, local, remote);
+}
+SET_CALLBACK_INTERFACE_IMPL(rtcSetSelectedCandidatePairChangeCallback, handle_selected_candidate_pair_change)
+
 void RTC_API handle_signaling_state_change(int pc, const rtcSignalingState state, void* ptr) {
     DISPATCH_JNI(call_tel_schich_libdatachannel_PeerConnectionListener_onSignalingStateChange, state);
 }

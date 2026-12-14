@@ -11,4 +11,5 @@ project(":arch-detect").name = "libdatachannel-java-arch-detect"
 include("android")
 project(":android").name = "libdatachannel-java-android"
 
-includeBuild("example/java")
+// FreeBSD: the example pins a JDK 25 toolchain that is not available here
+// includeBuild("example/java")

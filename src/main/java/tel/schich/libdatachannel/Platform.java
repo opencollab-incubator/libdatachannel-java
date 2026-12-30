@@ -45,6 +45,10 @@ class Platform {
         return System.getProperty("os.name").toLowerCase().contains("mac");
     }
 
+    public static boolean isFreeBSD() {
+        return System.getProperty("os.name").equalsIgnoreCase("FreeBSD");
+    }
+
     public static OS getOS() {
         if (isAndroid()) {
             return OS.ANDROID;
@@ -54,6 +58,8 @@ class Platform {
             return OS.MACOS;
         } else if (isWindows()) {
             return OS.WINDOWS;
+        } else if (isFreeBSD()) {
+            return OS.FREEBSD;
         } else {
             return OS.UNKNOWN;
         }
@@ -86,6 +92,9 @@ class Platform {
             }
             case MACOS: {
                 return "macos-";
+            }
+            case FREEBSD: {
+                return "freebsd-";
             }
             default: {
                 return "";
@@ -195,6 +204,7 @@ class Platform {
         WINDOWS,
         ANDROID,
         MACOS,
+        FREEBSD,
         UNKNOWN,
     }
 }

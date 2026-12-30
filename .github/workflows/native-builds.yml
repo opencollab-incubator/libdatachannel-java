@@ -86,6 +86,15 @@ jobs:
             task: compileNativeForHost
             directory: host
             library: libdatachannel-java.dylib
+          # see jni/build-freebsd.sh
+          - classifier: freebsd-x86_64
+            family: freebsd
+            runner: ubuntu-latest
+            task: compileNativeForFreebsdX8664
+            directory: freebsd-x86_64
+            library: libdatachannel-java.so
+            # The oldest supported release, so that the library also loads on the newer ones
+            release: '14.5'
     steps:
       - uses: actions/checkout@v6
         with:
@@ -126,8 +135,30 @@ jobs:
           pipx install conan || brew install conan
           cmake --version
           conan --version
+      - name: Start FreeBSD VM
+        if: matrix.family == 'freebsd'
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: ${{ matrix.release }}
+          usesh: true
+          prepare: |
+            pkg install -y cmake-core openjdk17 openssl
+      # Gradle cannot download its JDKs for FreeBSD, so it stays on the runner and generates the
+      # JNI sources there. Only the native build and the JVM check run in the virtual machine.
+      - name: Generate JNI sources for the FreeBSD build
+        if: matrix.family == 'freebsd'
+        run: |
+          ./gradlew compileJava --max-workers=2 --no-configuration-cache
+          echo "PROJECT_VERSION=$(./gradlew -q currentVersion --no-configuration-cache | tail -n 1)" >> "$GITHUB_ENV"
+      - name: Build FreeBSD native
+        if: matrix.family == 'freebsd'
+        shell: freebsd {0}
+        run: |
+          # what the ${{ matrix.task }} task runs on a FreeBSD host
+          TARGET_CLASSIFIER="${{ matrix.classifier }}" PROJECT_VERSION="${{ env.PROJECT_VERSION }}" \
+            PROJECT_BUILD_TYPE=Release JOBS="$(sysctl -n hw.ncpu)" sh jni/build-freebsd.sh
       - name: Build release native
-        if: matrix.family != 'windows'
+        if: matrix.family != 'windows' && matrix.family != 'freebsd'
         env:
           CLASSIFIER: ${{ matrix.classifier }}
           TASK: ${{ matrix.task }}
@@ -181,6 +212,25 @@ jobs:
           for mode in lazy eager; do
             java -Xcheck:jni -cp "build/native-smoke/*:build/native-smoke/classes" \
               tel.schich.libdatachannel.NativeLibrarySmoke "$CLASSIFIER" "$mode"
+          done
+      - name: Check FreeBSD native runtime requirements
+        if: matrix.family == 'freebsd'
+        shell: freebsd {0}
+        run: |
+          # libssl and libcrypto of the base system are libssl.so.30 on FreeBSD 14 and libssl.so.35 on 15
+          native="build/dockcross/${{ matrix.directory }}/native/${{ matrix.library }}"
+          readelf -d "$native" | grep NEEDED
+          if readelf -d "$native" | grep -E 'NEEDED.*lib(ssl|crypto)'; then
+            echo "::error::$native must not depend on a shared OpenSSL"
+            exit 1
+          fi
+      - name: Load FreeBSD bundle in a FreeBSD JVM
+        if: matrix.family == 'freebsd'
+        shell: freebsd {0}
+        run: |
+          for mode in lazy eager; do
+            /usr/local/openjdk17/bin/java -Xcheck:jni -cp "build/native-smoke/*:build/native-smoke/classes" \
+              tel.schich.libdatachannel.NativeLibrarySmoke "${{ matrix.classifier }}" "$mode"
           done
       - name: Check macOS native minimum version
         if: matrix.family == 'macos'

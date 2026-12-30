@@ -34,4 +34,21 @@ class PlatformTest {
         System.setProperty(PROPERTY, "/elsewhere/libprobe.so");
         assertEquals("/elsewhere/libprobe.so", Platform.classPathLocation("probe", PlatformTest.class, "test-arch"));
     }
+
+    @Test
+    void freeBsdSelectsItsOwnClassifier() {
+        final String osName = System.getProperty("os.name");
+        final String osArch = System.getProperty("os.arch");
+        try {
+            // what OpenJDK reports on FreeBSD/amd64
+            System.setProperty("os.name", "FreeBSD");
+            System.setProperty("os.arch", "amd64");
+            assertEquals(Platform.OS.FREEBSD, Platform.getOS());
+            assertEquals("freebsd-x86_64", Platform.detectArch());
+            assertEquals("libprobe.so", Platform.libraryFilename("probe"));
+        } finally {
+            System.setProperty("os.name", osName);
+            System.setProperty("os.arch", osArch);
+        }
+    }
 }

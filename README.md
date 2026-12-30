@@ -29,11 +29,16 @@ Linux classifiers are `linux-glibc-x86_64`, `linux-glibc-aarch64`,
 These replace the ambiguous `linux-x86_64` and `linux-aarch64` classifiers;
 update explicit classifier dependencies when upgrading. Other platforms keep
 `windows-x86_64`, `windows-aarch64`, `macos-x86_64`, and `macos-arm64`.
+FreeBSD has `freebsd-x86_64`.
 
 Linux requires OpenSSL 3 (on Alpine, `apk add libssl3`); the C++ runtime is
 linked in. Installing `gcompat` is unnecessary. The bundle
 selects libc from `/proc/self/maps`; if procfs is unavailable, explicitly set
 `-Dlibdatachannel.libc=glibc` or `-Dlibdatachannel.libc=musl` to match the JVM.
+
+FreeBSD needs nothing beyond the base system: OpenSSL is linked in, because the
+library version of the base system's OpenSSL changes with every major release.
+The native is built on FreeBSD 14 and also loads on 15.
 
 Build one Linux native with, for example:
 
@@ -43,11 +48,23 @@ Build one Linux native with, for example:
   -Plibdatachannel.build-release-binaries=true
 ```
 
-The CI matrix builds all eight Linux, Windows, and macOS targets concurrently
+On a FreeBSD host, install `cmake-core`, `openssl`, `openjdk17` and `openjdk25`,
+and tell Gradle where the JDKs are, because it cannot download them for FreeBSD:
+
+```sh
+JAVA_HOME=/usr/local/openjdk17 ./gradlew compileNativeForFreebsdX8664 \
+  -Plibdatachannel.targets=freebsd-x86_64 \
+  -Plibdatachannel.build-release-binaries=true \
+  -Porg.gradle.java.installations.paths=/usr/local/openjdk17,/usr/local/openjdk25
+```
+
+The CI matrix builds all nine Linux, Windows, macOS, and FreeBSD targets concurrently
 on matching x86_64 or ARM64 runners. Only musl uses a container (Alpine 3.22);
 glibc builds use GCC 12 and OpenSSL from Ubuntu 22.04, Windows builds use native
-MSYS2 CLANG64/CLANGARM64 with static OpenSSL, and macOS builds use the host
-toolchain. Install the corresponding build dependencies for local builds.
+MSYS2 CLANG64/CLANGARM64 with static OpenSSL, macOS builds use the host
+toolchain, and FreeBSD builds run in a FreeBSD 14 virtual machine with the base
+compiler and the static OpenSSL of the `openssl` package. Install the
+corresponding build dependencies for local builds.
 
 Every job checks lazy and eager loading of the packaged bundle in a matching
 JVM. Windows checks exclude toolchain DLLs from PATH. Publishing waits for every

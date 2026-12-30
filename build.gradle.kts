@@ -286,6 +286,12 @@ val allTargets = listOf(
     androidTarget(abi = "x86_64"),
     macosTarget(classifier = "arm64", arch = "aarch64"),
     macosTarget(classifier = "x86_64", arch = "x86_64"),
+    // Built on a FreeBSD host, see jni/build-freebsd.sh
+    BuildTarget(
+        image = null,
+        family = "freebsd",
+        classifier = "${Constants.FREEBSD_CLASSIFIER_PREFIX}x86_64",
+    ),
 )
 
 // Optional comma separated list of target classifiers, defaults to all targets.
@@ -353,6 +359,20 @@ for (target in targets) {
                 environment("PROJECT_BUILD_TYPE", if (buildReleaseBinaries) "Release" else "Debug")
                 environment("JOBS", project.gradle.startParameter.maxWorkerCount.toString())
                 commandLine("sh", "jni/build-linux.sh")
+            }
+        } else if (target.family == "freebsd") {
+            compileNative = tasks.register<Exec>("compileNativeFor$taskSuffix") {
+                group = nativeGroup
+                dependsOn(tasks.compileJava)
+                inputs.dir(jniPath)
+                inputs.property("version", project.version.toString())
+                inputs.property("release", buildReleaseBinaries)
+                outputs.file(outputDir.file("native/libdatachannel-java.so"))
+                environment("TARGET_CLASSIFIER", target.classifier)
+                environment("PROJECT_VERSION", project.version.toString())
+                environment("PROJECT_BUILD_TYPE", if (buildReleaseBinaries) "Release" else "Debug")
+                environment("JOBS", project.gradle.startParameter.maxWorkerCount.toString())
+                commandLine("sh", "jni/build-freebsd.sh")
             }
         } else if (target.family == "windows" && System.getProperty("os.name").startsWith("Windows")) {
             compileNative = tasks.register<Exec>("compileNativeFor$taskSuffix") {

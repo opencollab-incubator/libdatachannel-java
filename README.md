@@ -30,10 +30,11 @@ These replace the ambiguous `linux-x86_64` and `linux-aarch64` classifiers;
 update explicit classifier dependencies when upgrading. Other platforms keep
 `windows-x86_64`, `windows-aarch64`, `macos-x86_64`, and `macos-arm64`.
 
-Linux requires OpenSSL 3 (on Alpine, `apk add libssl3`); the C++ runtime is
-linked in. Installing `gcompat` is unnecessary. The bundle
-selects libc from `/proc/self/maps`; if procfs is unavailable, explicitly set
-`-Dlibdatachannel.libc=glibc` or `-Dlibdatachannel.libc=musl` to match the JVM.
+The glibc natives need glibc 2.28 (EL8, Debian 11, Ubuntu 20.04) and nothing
+else. The musl natives require OpenSSL 3 (on Alpine, `apk add libssl3`), but no
+`gcompat` or C++ runtime. The bundle selects libc from `/proc/self/maps`; if
+procfs is unavailable, explicitly set `-Dlibdatachannel.libc=glibc` or
+`-Dlibdatachannel.libc=musl` to match the JVM.
 
 Build one Linux native with, for example:
 
@@ -44,14 +45,14 @@ Build one Linux native with, for example:
 ```
 
 The CI matrix builds all eight Linux, Windows, and macOS targets concurrently
-on matching x86_64 or ARM64 runners. Only musl uses a container (Alpine 3.22);
-glibc builds use GCC 12 and OpenSSL from Ubuntu 22.04, Windows builds use native
+on matching x86_64 or ARM64 runners. Linux builds use containers, manylinux_2_28
+with static OpenSSL for glibc and Alpine 3.22 for musl. Windows builds use native
 MSYS2 CLANG64/CLANGARM64 with static OpenSSL, and macOS builds use the host
 toolchain. Install the corresponding build dependencies for local builds.
 
 Every job checks lazy and eager loading of the packaged bundle in a matching
 JVM. Windows checks exclude toolchain DLLs from PATH. Publishing waits for every
-matrix job to pass. Docker is required only for the musl targets; local builds
+matrix job to pass. Docker is required for the Linux targets; local builds
 of those targets need a matching host architecture or Docker/QEMU emulation.
 
 ### Offerer example

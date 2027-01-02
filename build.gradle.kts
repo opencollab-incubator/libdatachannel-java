@@ -212,7 +212,7 @@ data class BuildTarget(
     val image: String?,
     val family: String,
     val classifier: String,
-    val nativeLinuxContainer: Boolean = false,
+    val containerScript: String? = null,
     val env: Map<String, String> = emptyMap(),
     val args: List<String> = emptyList(),
     val outputTo: NamedDomainObjectProvider<Configuration> = archDetectConfiguration,
@@ -233,11 +233,14 @@ fun macosTarget(classifier: String, arch: String) = BuildTarget(
     env = mapOf("OSXCROSS_HOST" to "$arch-apple-darwin23.6"),
 )
 
+val manylinuxTag = "2026.12.26-1"
+
 val allTargets = listOf(
     BuildTarget(
-        image = null,
+        image = "quay.io/pypa/manylinux_2_28_x86_64:$manylinuxTag",
         family = "linux",
         classifier = "${Constants.LINUX_CLASSIFIER_PREFIX}glibc-x86_64",
+        containerScript = "jni/build-manylinux.sh",
     ),
 //    BuildTarget(
 //        image = "linux-x86",
@@ -245,21 +248,22 @@ val allTargets = listOf(
 //        classifier = "${Constants.LINUX_CLASSIFIER_PREFIX}x86_32",
 //    ),
     BuildTarget(
-        image = null,
+        image = "quay.io/pypa/manylinux_2_28_aarch64:$manylinuxTag",
         family = "linux",
         classifier = "${Constants.LINUX_CLASSIFIER_PREFIX}glibc-aarch64",
+        containerScript = "jni/build-manylinux.sh",
     ),
     BuildTarget(
         image = "alpine:3.22",
         family = "linux",
         classifier = "linux-musl-x86_64",
-        nativeLinuxContainer = true,
+        containerScript = "jni/build-alpine.sh",
     ),
     BuildTarget(
         image = "alpine:3.22",
         family = "linux",
         classifier = "linux-musl-aarch64",
-        nativeLinuxContainer = true,
+        containerScript = "jni/build-alpine.sh",
     ),
     BuildTarget(
         image = "windows-static-x64",
@@ -318,7 +322,7 @@ for (target in targets) {
     val packageTaskName = "packageNativeFor$taskSuffix"
     val packageNative = if (prebuiltPath == null) {
         val compileNative: TaskProvider<out Task>
-        if (target.nativeLinuxContainer) {
+        if (target.containerScript != null) {
             compileNative = tasks.register<Exec>("compileNativeFor$taskSuffix") {
                 group = nativeGroup
                 dependsOn(tasks.compileJava)
@@ -338,21 +342,7 @@ for (target in targets) {
                     "-e", "PROJECT_VERSION=${project.version}",
                     "-e", "PROJECT_BUILD_TYPE=${if (buildReleaseBinaries) "Release" else "Debug"}",
                     "-e", "JOBS=${project.gradle.startParameter.maxWorkerCount}",
-                    target.image!!, "sh", "jni/build-alpine.sh")
-            }
-        } else if (target.classifier.startsWith("linux-glibc-")) {
-            compileNative = tasks.register<Exec>("compileNativeFor$taskSuffix") {
-                group = nativeGroup
-                dependsOn(tasks.compileJava)
-                inputs.dir(jniPath)
-                inputs.property("version", project.version.toString())
-                inputs.property("release", buildReleaseBinaries)
-                outputs.file(outputDir.file("native/libdatachannel-java.so"))
-                environment("TARGET_CLASSIFIER", target.classifier)
-                environment("PROJECT_VERSION", project.version.toString())
-                environment("PROJECT_BUILD_TYPE", if (buildReleaseBinaries) "Release" else "Debug")
-                environment("JOBS", project.gradle.startParameter.maxWorkerCount.toString())
-                commandLine("sh", "jni/build-linux.sh")
+                    target.image!!, "sh", target.containerScript)
             }
         } else if (target.family == "windows" && System.getProperty("os.name").startsWith("Windows")) {
             compileNative = tasks.register<Exec>("compileNativeFor$taskSuffix") {

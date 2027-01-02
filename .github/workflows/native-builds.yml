@@ -23,7 +23,7 @@ jobs:
         include:
           - classifier: linux-glibc-x86_64
             family: linux
-            runner: ubuntu-22.04
+            runner: ubuntu-latest
             task: compileNativeForLinuxGlibcX8664
             directory: linux-glibc-x86_64
             library: libdatachannel-java.so
@@ -31,7 +31,7 @@ jobs:
             libc: glibc
           - classifier: linux-glibc-aarch64
             family: linux
-            runner: ubuntu-22.04-arm
+            runner: ubuntu-24.04-arm
             task: compileNativeForLinuxGlibcAarch64
             directory: linux-glibc-aarch64
             library: libdatachannel-java.so
@@ -96,13 +96,6 @@ jobs:
           java-version: '17'
           distribution: ${{ matrix.classifier == 'windows-aarch64' && 'microsoft' || 'temurin' }}
       - uses: gradle/actions/setup-gradle@v5
-      - name: Install glibc build dependencies
-        if: matrix.libc == 'glibc'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y gcc-12 g++-12 libssl-dev
-          echo "CC=gcc-12" >> "$GITHUB_ENV"
-          echo "CXX=g++-12" >> "$GITHUB_ENV"
       - uses: msys2/setup-msys2@v2
         if: matrix.family == 'windows'
         with:
@@ -200,10 +193,10 @@ jobs:
         env:
           NATIVE: build/dockcross/${{ matrix.directory }}/native/${{ matrix.library }}
         run: |
-          # EL9 (RHEL, Oracle, Rocky, Alma 9) ships glibc 2.34 and the GCC 11 runtime
+          # EL8 (RHEL, Oracle, Rocky, Alma 8) ships glibc 2.28, the GCC 8 runtime and no OpenSSL 3
           objdump -p "$NATIVE" | grep NEEDED
-          if objdump -p "$NATIVE" | grep -E 'NEEDED.*libstdc\+\+'; then
-            echo "::error::$NATIVE must not depend on a shared libstdc++"
+          if objdump -p "$NATIVE" | grep -E 'NEEDED.*lib(stdc\+\+|ssl|crypto)'; then
+            echo "::error::$NATIVE must not depend on a shared libstdc++ or OpenSSL"
             exit 1
           fi
           check_newest() {
@@ -213,27 +206,28 @@ jobs:
             echo "Newest $prefix symbol version: ${newest:-none}"
             if [ -n "$newest" ] && [ "$(printf '%s\n' "$limit" "$newest" | sort -V | tail -n1)" != "$limit" ]; then
               objdump -T "$NATIVE" | grep -F "$newest"
-              echo "::error::$NATIVE needs $newest, newer than EL9's $limit"
+              echo "::error::$NATIVE needs $newest, newer than EL8's $limit"
               exit 1
             fi
           }
-          check_newest GLIBC GLIBC_2.34
-          check_newest GLIBCXX GLIBCXX_3.4.29
-          check_newest GCC GCC_11
-      - name: Load glibc bundle in an EL9 JVM
+          check_newest GLIBC GLIBC_2.28
+          check_newest GCC GCC_7.0.0
+      - name: Load glibc bundle in EL8 and EL9 JVMs
         if: matrix.libc == 'glibc'
         env:
           CLASSIFIER: ${{ matrix.classifier }}
           PLATFORM: linux/${{ matrix.platform }}
         run: |
-          docker run --rm --platform "$PLATFORM" -v "$PWD:/work:ro" -w /work \
-            -e CLASSIFIER oraclelinux:9 sh -ec '
-              dnf install -y -q java-17-openjdk-headless openssl-libs
-              for mode in lazy eager; do
-                java -Xcheck:jni -cp "build/native-smoke/*:build/native-smoke/classes" \
-                  tel.schich.libdatachannel.NativeLibrarySmoke "$CLASSIFIER" "$mode"
-              done
-            '
+          for release in 8 9; do
+            docker run --rm --platform "$PLATFORM" -v "$PWD:/work:ro" -w /work \
+              -e CLASSIFIER "oraclelinux:$release" sh -ec '
+                dnf install -y -q java-17-openjdk-headless
+                for mode in lazy eager; do
+                  java -Xcheck:jni -cp "build/native-smoke/*:build/native-smoke/classes" \
+                    tel.schich.libdatachannel.NativeLibrarySmoke "$CLASSIFIER" "$mode"
+                done
+              '
+          done
       - name: Load musl bundle in an Alpine JVM
         if: matrix.libc == 'musl'
         env:

@@ -45,6 +45,10 @@ class Platform {
         return System.getProperty("os.name").toLowerCase().contains("mac");
     }
 
+    public static boolean isFreeBSD() {
+        return System.getProperty("os.name").equalsIgnoreCase("FreeBSD");
+    }
+
     public static OS getOS() {
         if (isAndroid()) {
             return OS.ANDROID;
@@ -54,6 +58,8 @@ class Platform {
             return OS.MACOS;
         } else if (isWindows()) {
             return OS.WINDOWS;
+        } else if (isFreeBSD()) {
+            return OS.FREEBSD;
         } else {
             return OS.UNKNOWN;
         }
@@ -86,6 +92,9 @@ class Platform {
             }
             case MACOS: {
                 return "macos-";
+            }
+            case FREEBSD: {
+                return "freebsd-";
             }
             default: {
                 return "";
@@ -142,21 +151,32 @@ class Platform {
             return;
         }
 
-        String explicitClassPath = System.getProperty(classPathPropertyNameForLibrary(name));
-        final String sourceLibPath;
-        if (explicitClassPath != null) {
-            sourceLibPath = explicitClassPath;
-        } else {
-            sourceLibPath = classPathLocation(name, base, detectArch());
-        }
-        LOGGER.trace("Loading native library {} from {}", name, sourceLibPath);
         try {
-            final Path tempDirectory = Files.createTempDirectory(name + "-");
-            final Path libPath = tempDirectory.resolve(libraryFilename(name));
-            loadFromClassPath(name, base, sourceLibPath, libPath);
+            final Path libPath = Files.createTempDirectory(name + "-").resolve(libraryFilename(name));
+            extractLibrary(name, base, libPath);
+            System.load(libPath.toString());
+            libPath.toFile().deleteOnExit();
         } catch (IOException e) {
-            throw new LinkageError("Unable to load native library " + name + "!", e);
+            throw new LinkageError("Unable to load native library " + name + ": " + e.getMessage(), e);
         }
+    }
+
+    private static void extractLibrary(String name, Class<?> base, Path target) throws IOException {
+        String explicitClassPath = System.getProperty(classPathPropertyNameForLibrary(name));
+        String arch = explicitClassPath == null ? detectArch() : null;
+        String classPath = arch == null ? explicitClassPath : classPathLocation(name, base, arch);
+        LOGGER.trace("Loading native library {} from {}", name, classPath);
+        try (InputStream libStream = base.getResourceAsStream(classPath)) {
+            if (libStream != null) {
+                Files.copy(libStream, target, StandardCopyOption.REPLACE_EXISTING);
+                return;
+            }
+        }
+        NativeDownload download = arch == null ? null : NativeDownload.find(base, arch);
+        if (download == null) {
+            throw new LinkageError("Failed to load the native library " + name + ": " + classPath + " not found.");
+        }
+        download.extract(target);
     }
 
     /**
@@ -177,24 +197,12 @@ class Platform {
         return LIB_PREFIX + "/" + libName;
     }
 
-    private static void loadFromClassPath(String name, Class<?> base, String classPath, Path fsPath) throws IOException {
-        try (InputStream libStream = base.getResourceAsStream(classPath)) {
-            if (libStream == null) {
-                throw new LinkageError("Failed to load the native library " + name + ": " + classPath + " not found.");
-            }
-
-            Files.copy(libStream, fsPath, StandardCopyOption.REPLACE_EXISTING);
-
-            System.load(fsPath.toString());
-            fsPath.toFile().deleteOnExit();
-        }
-    }
-
     public enum OS {
         LINUX,
         WINDOWS,
         ANDROID,
         MACOS,
+        FREEBSD,
         UNKNOWN,
     }
 }

@@ -3,7 +3,7 @@ set -eu
 
 architecture=$(uname -m)
 case "$TARGET_CLASSIFIER" in
-    linux-glibc-"$architecture"|linux-musl-"$architecture")
+    linux-glibc-"$architecture"|linux-musl-"$architecture"|freebsd-*)
         ;;
     *)
         echo "Build $TARGET_CLASSIFIER on a matching Linux host (found $architecture)" >&2

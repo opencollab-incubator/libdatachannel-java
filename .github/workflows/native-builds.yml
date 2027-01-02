@@ -55,6 +55,13 @@ jobs:
             platform: arm64
             libc: musl
             runtime: alpine:3.22
+          # Cross-compiled, then loaded in a FreeBSD VM
+          - classifier: freebsd-x86_64
+            family: freebsd
+            runner: ubuntu-latest
+            task: compileNativeForFreebsdX8664
+            directory: freebsd-x86_64
+            library: libdatachannel-java.so
           # see jni/build-windows.sh
           - classifier: windows-x86_64
             family: windows
@@ -244,6 +251,21 @@ jobs:
                   tel.schich.libdatachannel.NativeLibrarySmoke "$CLASSIFIER" "$mode"
               done
             '
+      - name: Load native in a FreeBSD JVM
+        if: matrix.family == 'freebsd'
+        uses: vmactions/freebsd-vm@v1
+        with:
+          # The release in jni/build-freebsd.sh
+          release: '14.4'
+          usesh: true
+          prepare: pkg install -y openjdk17-jre
+          # Not bundled, so the smoke test is told where the native is
+          run: |
+            for mode in lazy eager; do
+              java -Xcheck:jni -cp "build/native-smoke/*:build/native-smoke/classes" \
+                -Dlibdatachannel.native.datachannel-java.path="$PWD/build/dockcross/freebsd-x86_64/native/libdatachannel-java.so" \
+                tel.schich.libdatachannel.NativeLibrarySmoke freebsd-x86_64 "$mode" || exit 1
+            done
       - uses: actions/upload-artifact@v6
         with:
           name: libdatachannel-${{ matrix.classifier }}

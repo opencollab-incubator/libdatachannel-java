@@ -36,6 +36,21 @@ else. The musl natives require OpenSSL 3 (on Alpine, `apk add libssl3`), but no
 procfs is unavailable, explicitly set `-Dlibdatachannel.libc=glibc` or
 `-Dlibdatachannel.libc=musl` to match the JVM.
 
+### Downloaded natives
+
+`freebsd-x86_64` (FreeBSD 14.4 or later) is published with its own classifier,
+but not bundled in `libdatachannel-java-arch-detect`. On such a platform the
+bundle downloads the native from the repository it was published to on first
+use, checks it against the SHA-256 in the bundle, and keeps it in
+`~/.cache/libdatachannel-java`. Bundled platforms never download anything.
+
+- `-Dlibdatachannel.download=false` turns downloads off
+- `-Dlibdatachannel.download.cache=<directory>` moves the cache
+
+To do without the download, add the classifier as a dependency.
+
+### Building
+
 Build one Linux native with, for example:
 
 ```sh
@@ -44,15 +59,16 @@ Build one Linux native with, for example:
   -Plibdatachannel.build-release-binaries=true
 ```
 
-The CI matrix builds all eight Linux, Windows, and macOS targets concurrently
+The CI matrix builds all Linux, Windows, macOS and FreeBSD targets concurrently
 on matching x86_64 or ARM64 runners. Linux builds use containers, manylinux_2_28
-with static OpenSSL for glibc and Alpine 3.22 for musl. Windows builds use native
+with static OpenSSL for glibc and Alpine 3.22 for musl. FreeBSD is
+cross-compiled in the latter, also with static OpenSSL. Windows builds use native
 MSYS2 CLANG64/CLANGARM64 with static OpenSSL, and macOS builds use the host
 toolchain. Install the corresponding build dependencies for local builds.
 
 Every job checks lazy and eager loading of the packaged bundle in a matching
 JVM. Windows checks exclude toolchain DLLs from PATH. Publishing waits for every
-matrix job to pass. Docker is required for the Linux targets; local builds
+matrix job to pass. Docker is required for the Linux and FreeBSD targets; local builds
 of those targets need a matching host architecture or Docker/QEMU emulation.
 
 ### Offerer example

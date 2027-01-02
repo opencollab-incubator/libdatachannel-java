@@ -90,6 +90,11 @@ val archDetectConfiguration = configurations.register(Constants.ARCH_DETECT_CONF
     isCanBeConsumed = true
 }
 
+// Published like every other native, but only indexed in the arch-detect bundle, which downloads them when needed
+val downloadConfiguration = configurations.register(Constants.DOWNLOAD_CONFIG) {
+    isCanBeConsumed = true
+}
+
 val androidConfiguration = configurations.register(Constants.ANDROID_CONFIG) {
     isCanBeConsumed = true
 }
@@ -284,6 +289,13 @@ val allTargets = listOf(
 //        family = "windows",
 //        classifier = "${Constants.WINDOWS_CLASSIFIER_PREFIX}x86_32",
 //    ),
+    BuildTarget(
+        image = "alpine:3.22",
+        family = "freebsd",
+        classifier = "${Constants.FREEBSD_CLASSIFIER_PREFIX}x86_64",
+        containerScript = "jni/build-freebsd.sh",
+        outputTo = downloadConfiguration,
+    ),
     androidTarget(abi = "armeabi-v7a"),
     androidTarget(abi = "arm64-v8a"),
     androidTarget(abi = "x86"),

@@ -88,6 +88,10 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
         endif()
     endif()
 endif()
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+    # Keep the symbols of the OpenSSL linked in private, like the C++ runtime's above
+    target_link_options(datachannel-java PRIVATE -Wl,--exclude-libs,ALL)
+endif()
 # Debug info is several times the size of the code itself and is of no use in a shipped binary.
 # The exported JNI symbols live in the dynamic symbol table, which stripping leaves alone.
 if(CMAKE_STRIP AND (CMAKE_BUILD_TYPE STREQUAL "Release" OR CMAKE_BUILD_TYPE STREQUAL "MinSizeRel"))
